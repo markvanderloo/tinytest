@@ -70,6 +70,28 @@ expect_true(all_pass(out))
 expect_message(run_test_file("runs/test_double_colon.R", verbose=0))
 expect_message(tinytest:::check_double_colon("runs/test_double_colon.R"))
 
+# GH issue 142: run_test_file duration should use difftime in seconds
+tf <- tempfile(fileext=".R")
+writeLines("expect_true(TRUE)", tf)
+env <- new.env(parent=asNamespace("tinytest"))
+calls <- 0L
+env[["Sys.time"]] <- function() {
+  calls <<- calls + 1L
+  if (calls == 1L) as.POSIXct("2026-01-01 00:00:00", tz="UTC")
+  else as.POSIXct("2026-01-01 00:04:06", tz="UTC")
+}
+run_test_file_mocked <- tinytest::run_test_file
+environment(run_test_file_mocked) <- env
+res <- NULL
+out_txt <- tryCatch(
+  capture.output(res <- run_test_file_mocked(tf, verbose=1, color=FALSE)),
+  finally = unlink(tf)
+)
+expect_true(any(grepl("4m 6\\.0s", out_txt)))
+expect_identical(units(attr(res, "duration")), "secs")
+expect_equal(as.numeric(attr(res, "duration")), 246)
+expect_true(grepl("\\(4m 6\\.0s\\)", paste(capture.output(print(res)), collapse="\n")))
+
 # uncomment to see the warning with 'make test'
 # this also tests that commented lines are not counted.
 # tinytest:::expect_equal(2,5)

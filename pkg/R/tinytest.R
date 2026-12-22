@@ -695,7 +695,7 @@ run_test_file <- function( file
 
     if (verbose == 2) print_status(prfile, o, color, print=TRUE)
   }
-  td <- abs(Sys.time() - t0)
+  td <- difftime(Sys.time(), t0, units="secs")
   tx <- humanize(td, color=color)
   if (verbose == 1){ 
     # always when run in parallel. And we can only print once in that case
@@ -715,7 +715,7 @@ run_test_file <- function( file
 
 # readable output from a number of seconds.
 humanize <- function(x, color=TRUE){
-  x <- as.numeric(x)
+  x <- if (inherits(x, "difftime")) as.numeric(x, units="secs") else as.numeric(x)
   # ms units
   str <-  if (x < 0.1){ 
             trimws(sprintf("%4.0fms",1000*x))
